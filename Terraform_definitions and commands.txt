@@ -1,0 +1,5 @@
+What are locals?
+Think of locals as a scratchpad or temporary storage in Terraform.
+They store values or calculations that you want to reuse multiple times.
+They are not resources, they don’t create anything in AWS—they just exist inside Terraform.
+

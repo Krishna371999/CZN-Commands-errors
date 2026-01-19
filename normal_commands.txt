@@ -1,0 +1,171 @@
+dir "C:\Users\Vamsi Chilukuri\.ssh" # To see SSH of my local machine command line.
+/mnt/c/Users/Vamsi Chilukuri # To go to my local folder in wsl ubuntu.
+ssh -i ~/.ssh/vamsi_key vamshi@3.13.80.21 #To login into my jenkins and gitea server machine.
+cd ~/.ssh/authorized_keys # to see keys in the aws machine.
+ssh -i ~/.ssh/vamsi_key ubuntu@3.222.67.92 # DEV to login from wsl.
+ssh -i ~/.ssh/vamsi_key ubuntu@18.213.26.178 # Socialapp-DEV to login from wsl.
+ssh -i ~/.ssh/vamsi_key ubuntu@52.207.34.164 # Stagging to login from wsl.
+ ssh -i ~/.ssh/vamsi_key vamshi@3.13.80.21 # Jenkins and gitea
+ ssh -i ~/.ssh/vamsi_key ubuntu@3.89.175.16  # demos.app
+ ssh -i ~/.ssh/vamsi_key ubuntu@34.193.127.230 #for staging.demos
+
+
+
+Stagging Atrouting RUN command.
+ docker run -d \
+  --name atrouting \
+  --env-file /home/ubuntu/atrouting.env \
+  --restart always \
+  -p 8084:8084 \
+  -p 8001:8001 \
+  --network sfproject \
+  atrouting:v1
+
+Stagging Reputation RUN Command
+docker run -d \
+  --name reputation \
+  --env-file /home/ubuntu/reputation.env \
+  --restart always \
+  -p 8000:8000 \
+  --network sfproject \
+  reputation:v1
+
+  
+  docker run -d \
+  --name factcheck \
+  --env-file /home/ubuntu/factcheck.env \
+  --restart always \
+  -v /var/www/html/demos/data/models:/app/models \
+  -p 8002:8002 \
+  --network sfproject \
+  factcheck:v1
+
+  wscat -c wss://pdsapi.qa.sfproject.net/xrpc/com.atproto.sync.subscribeRepos
+
+
+   psql -h 3.222.67.92 -U demos_user -d pds_sfproject -W # to connect specific db pass is demos_pass
+
+
+   sudo -u postgres psql
+
+   Create the user first.
+   CREATE DATABASE bsky_demos OWNER demos_user;
+   GRANT ALL PRIVILEGES ON DATABASE bsky_demos TO demos_user;
+
+   Health checks for Backend:
+   plc-/Health
+   pds_demos-/xrpc/_health
+   appview-/xrpc/_health
+   FE-
+   reputation-/healthcheck
+   atrouting-/healthcheck
+   factcheck-/healthcheck
+
+
+####################################################################################################
+Command to login to postgres available in server:
+pg_lsclusters
+
+sudo -i -u postgres
+
+########################################################################################################
+   Command given for containers after restart:
+   docker ps -q | xargs -r docker update --restart unless-stopped
+
+##########################################################################################################
+Increse the size of the volume:
+   sudo growpart /dev/nvme0n1 1
+   sudo resize2fs /dev/nvme0n1p1
+############################################################################################################
+Copy file from laptop to server
+scp -i "C:\Users\Vamsi Chilukuri\Downloads\SFProject-Staging 3.pem" -r "C:\Users\Vamsi Chilukuri\Downloads\BartLargeToxicityClassifier" ubuntu@3.222.67.92:/home/ubuntu/
+
+
+###########################################################################################################
+Commands to connect to db from container:
+ psql postgres://demos_user:demos_pass@sfprojectdb:5432/plc_staging_demos
+ \dn list the schema
+ \d actor list the specific table structure.
+
+ If we found error that psql is not there then login container as root:
+ docker exec -it -u root 7e055507311c /bin/sh
+Then install psql:
+apk add --no-cache postgresql-client # Afer installing run again the above commands.
+
+##################################################################################################################
+
+Command to check what is consuming more space 
+sudo du -h --max-depth=1 / --exclude=/proc | sort -hr
+
+
+
+
+
+ [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("AKIAT4KXR7NPWCXIN6DQ"))
+
+
+ #############################################################################
+
+ Complete conatiner DB dump commands:
+ docker exec -t sfprojectdb \
+pg_dumpall -U demos_user > /opt/all_databases.sql
+
+To see every table inside it:like plc,pds etc...
+ grep -i "CREATE DATABASE" /opt/all_databases.sql
+
+ Now create a fresh container with differat name i did that:
+ docker run -d \
+  --name sfprojectdb_test \
+  --network sfproject \
+  -p 5433:5432 \
+  -e POSTGRES_USER=postgres \
+  -e POSTGRES_PASSWORD=postgres \
+  -e POSTGRES_DB=postgres \
+  -v test-pgdata:/var/lib/postgresql/data \
+  --restart unless-stopped \
+  postgres:15
+
+  Login inside this and copy the database file all_databases.sql to /var/lib/postgresql
+  copy from the host where you had taken the data:
+  docker cp /opt/all_databases.sql sfprojectdb_test:/var/lib/postgresql
+
+ 
+  Now create demos_user in the new DB:
+  psql -U postgres -d postgres
+  #Run this command:
+  CREATE USER demos_user WITH PASSWORD 'demos_pass';
+  ALTER USER demos_user WITH SUPERUSER;
+By doing this demos_user convert as superuser.
+
+Now run the command:
+psql -U demos_user -d postgres -f all_databases.sql
+
+By doing this all the tables and data inside it will appear.
+
+######################################################################################
+Command to apply for already running containers:
+docker update --restart unless-stopped sfprojectdb
+
+Check that:
+docker inspect sfprojectdb --format='{{.HostConfig.RestartPolicy.Name}}'
+
+
+########################################################################################
+Command to check the lifecycle ploicy details:
+aws dlm get-lifecycle-policy \
+  --policy-id policy-08b72eaca7f285ca7
+
+
+  ########################################################################################
+  Invite user for a fresh environment:
+  curl -X POST "https://qa.pdsapi.sfproject.net/xrpc/com.atproto.server.sendInviteToMail" -H "Content-Type: application/json" -d '{
+  "email": "sankararao.meesala@cognitivzen.com",
+  "name": "shankhar",
+  "isAdmin": true,
+  "did": "admin"
+}'
+#########################################################################################
+
+
+
+

@@ -1,0 +1,83 @@
+Perfect — starting it again is simple and safe 👍
+Because this is ECS on EC2 with Auto Scaling, you should NOT start the old instance. You must start it via Auto Scaling.
+
+✅ Correct way to start ECS EC2 again
+Step 1: Increase Auto Scaling capacity
+
+Go to EC2 Console
+
+Click Auto Scaling Groups
+
+Select your ECS Auto Scaling Group
+
+Click Edit
+
+Set:
+
+Minimum capacity = 1
+
+Desired capacity = 1
+
+Maximum capacity = 1 (or more if needed)
+
+Save changes
+
+🔹 Auto Scaling will now launch a NEW EC2 instance automatically.
+
+Step 2: Wait for instance to register in ECS
+
+Go to ECS → Clusters
+
+Select your cluster
+
+Open Infrastructure / EC2 instances
+
+Wait until instance status shows ACTIVE
+
+This usually takes 2–5 minutes.
+
+Step 3: Start ECS services (tasks)
+
+Go to ECS → Services
+
+For each service you need:
+
+Click Update
+
+Set Desired tasks > 0 (e.g., 1 or more)
+
+Save
+
+Tasks will start on the new EC2 instance.
+
+❌ What NOT to do
+
+❌ Do NOT try to start the old terminated instance
+
+❌ Do NOT manually launch EC2 outside Auto Scaling
+
+❌ Do NOT update ECS service before EC2 is ACTIVE
+
+If tasks don’t start (quick checks)
+
+EC2 instance has ECS agent running
+
+Instance IAM role = ecsInstanceRole
+
+Security group allows required ports
+
+Enough CPU/memory available
+
+One-line explanation you can share with your team
+
+“ECS EC2 instances are managed by Auto Scaling, so we start the cluster by increasing ASG desired capacity, which launches a fresh instance.”
+
+If you want, tell me:
+
+How many instances you want (1 / more)
+
+Whether this is for load testing only
+
+Instance type
+
+I’ll help you set the best cost-optimized setup (even Spot or scheduled start/stop).

@@ -1,0 +1,10 @@
+401:
+Means service not found
+Either database unavailable or services not working 
+First check database connectivity to application
+second check every service in chrome whether they are running or not if not that is the issue.
+
+Video playing in DEV and not playing in PROD and STAGING.
+Issue might be the below:
+If one environment is workinh an remaining are not working then we need to check in inspect---> Console---> error will be visible
+We can see that might confirmly be the env files issues something is changed in it.
