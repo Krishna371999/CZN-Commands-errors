@@ -1,0 +1,7 @@
+ADD callback URL in bsky.env
+allow Inbound for both front end and backend services
+Where frontend need to talk to backend and vice versa.
+Rule need to be added       ALLTCP VPC-CIDR  #only DEV
+Need to deploy Factcheck application in Staging/PROD  before deploying frontend.
+Need to update env's for factcheck(ask murali) as well as bsky and pds(ask shankhar).
+Need to update fronend .env ask sankhar

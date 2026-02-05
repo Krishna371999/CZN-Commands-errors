@@ -8,6 +8,9 @@ ssh -i ~/.ssh/vamsi_key ubuntu@52.207.34.164 # Stagging to login from wsl.
  ssh -i ~/.ssh/vamsi_key vamshi@3.13.80.21 # Jenkins and gitea
  ssh -i ~/.ssh/vamsi_key ubuntu@3.89.175.16  # demos.app
  ssh -i ~/.ssh/vamsi_key ubuntu@34.193.127.230 #for staging.demos
+ ssh -i ~/.ssh/vamsi_key ubuntu@100.26.150.31 #From Prod bastion
+ From bastion to Private Instance
+ ssh -i ~/.ssh/SFProject-Staging.pem ubuntu@10.0.10.232
 
 
 
@@ -165,7 +168,9 @@ aws dlm get-lifecycle-policy \
   "did": "admin"
 }'
 #########################################################################################
-
-
+ sudo chown -R jenkins:jenkins /data/jenkins/workspace
+ sudo chmod -R u+rwX /data/jenkins/workspace
+ sudo systemctl restart jenkins
+ ########################################################################################
 
 
