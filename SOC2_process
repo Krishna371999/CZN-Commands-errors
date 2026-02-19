@@ -1,0 +1,64 @@
+mesh central details:
+ 
+https://18.60.197.234/
+ 
+username - admin
+password - Devops@2025
+ 
+Copy installable binary of application from IT team storage to user local laptop.
+Login to meshcentral and connect to specific user using there employee ID.
+Configured total 10 machines using employee ID.
+Connect to that machine and go to desktop and connect.
+Copy that binary file and keep in specific folder in locatoon and while i click install it should ask admin user and password need to submit it there.
+Once after doing that we can install the application.
+
+----
+SALT:
+Time synchronization:
+Open the below URL:
+http://18.60.197.234:8000/?reason=no-session#login 
+Username: saltuser
+Password: 1859 
+
+Please wait for sometime we can see the available devices and then select the machine and run the below commands.
+
+cmd.run "w32tm /config /manualpeerlist:'time.windows.com,0x9' /syncfromflags:manual /update" shell=powershell 
+
+cmd.run "Restart-Service w32time" shell=powershell 
+
+cmd.run "w32tm /resync" shell=powershell 
+
+By doing this time synchroniztion between admin and user matches and will be synchronised.
+
+UNIVERSAL WALLPAPER:
+In the same admin portal by using below command we can set unversal wallpaper for specified user.
+ 
+cmd.run "cmd /c reg add \"HKEY_USERS\\S-1-5-21-606571859-1720999127-2480641809-1003\\Control Panel\\Desktop\" /v Wallpaper /t REG_SZ /d \"C:\\Users\\Vamsi Chilukuri\\Downloads\\CZN-1.png\" /f
+
+In the above the S-1-5-21-606571859-1720999127-2480641809-1003 id will get:
+GO to CMD and open as administartor and type command whoami /user
+We will get SID update in the above command and mention the loction of the Wallpaper and copy that location there.
+Shutdown the lap and on again we will get that logo.
+
+
+
+Bitlocker Encryption:
+
+
+
+
+
+
+
+VPN:
+CISCO - version-MIRAKI 19.2.
+Antivirus-escan antivirus
+Policies:
+  USB Blocked for all devices.
+  Another some policies are done by default.
+     Sex content
+     Alochohol content.
+     vulgur things are restricted.
+
+
+
