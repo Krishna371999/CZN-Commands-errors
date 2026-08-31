@@ -1,0 +1,35 @@
+I had created RDS machine with full configuration by me:
+TO connect it i create din same VPC which im uing for my instances right now.
+So security gropu rules:
+When we wnat to allow particulat server to hit this thn:
+Give inbound rule as postgresql-->5432-->sgid of instance that attached.
+
+What i had done:
+Give inbound rule as alltraffic-->my vpc CIDR so that all users with ip of my CIDR can connect.
+
+So i had connected it through below process.
+Check network reachable:
+nc -zv staging-postgres.cok1cn6aab1m.us-east-1.rds.amazonaws.com 5432
+it should show as succeded:
+
+Test 2 — Is psql installed?
+bashwhich psql
+If you see a path → already installed.
+If empty → install it:
+bashsudo apt update && sudo apt install -y postgresql-client
+(For Amazon Linux: sudo yum install -y postgresql)
+
+
+PGPASSWORD='demos_pass' psql \
+  -h staging-postgres.cok1cn6aab1m.us-east-1.rds.amazonaws.com \
+  -U demos_user \
+  -d sfproject_db
+
+  TO dump the file:
+  cd /home/ubuntu/db_backups
+
+PGPASSWORD='demos_pass' psql \
+  -h dev-postgres.cok1cn6aab1m.us-east-1.rds.amazonaws.com \
+  -U demos_user \
+  -d postgres \
+  -f all_databases_20260515_091332.sql

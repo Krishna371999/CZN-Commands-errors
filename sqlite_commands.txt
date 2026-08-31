@@ -1,0 +1,43 @@
+.tables
+
+Same for SQlite and bsky in postgres as well in actor table.
+
+
+UPDATE actor
+SET handle = REPLACE(handle,'demos.app','demos.social')
+WHERE handle LIKE '%.demos.app';
+
+
+verify:
+SELECT did, handle
+FROM actor
+WHERE handle LIKE '%.demos.app';
+
+
+
+Plc_demos(priview):
+SELECT operation,
+REPLACE(operation::text,'demos.app','demos.social')
+FROM operations
+WHERE operation::text LIKE '%demos.app%';
+
+
+Update:
+UPDATE operations
+SET operation = REPLACE(operation::text,'demos.app','demos.social')::jsonb
+WHERE operation::text LIKE '%demos.app%';
+
+verify:
+SELECT did, operation
+FROM operations
+WHERE operation::text LIKE '%demos.social%';
+
+
+Restart services (important)
+
+After changing PDS DB + AppView DB + PLC DB, restart the stack:
+
+docker restart plc_demos
+docker restart pds_demos
+docker restart appview_demos
+docker restart demos-staging-ui

@@ -1,0 +1,60 @@
+post {
+
+    success {
+        script {
+            withCredentials([string(credentialsId: 'teams-webhook', variable: 'WEBHOOK')]) {
+
+                sh '''
+curl -X POST "$WEBHOOK" \
+-H "Content-Type: application/json" \
+-d '{
+"text":"✅ Deployment SUCCESS
+
+Service: contentmoderation
+Environment: ''' + params.ENVIRONMENT + '''
+Build: ''' + env.BUILD_NUMBER + '''
+Job: ''' + env.JOB_NAME + '''
+URL: ''' + env.BUILD_URL + '''"
+}'
+'''
+            }
+        }
+    }
+
+    failure {
+        script {
+            withCredentials([string(credentialsId: 'teams-webhook', variable: 'WEBHOOK')]) {
+
+                sh '''
+curl -X POST "$WEBHOOK" \
+-H "Content-Type: application/json" \
+-d '{
+"text":"❌ Deployment FAILED
+
+Service: contentmoderation
+Environment: ''' + params.ENVIRONMENT + '''
+Build: ''' + env.BUILD_NUMBER + '''
+Job: ''' + env.JOB_NAME + '''
+URL: ''' + env.BUILD_URL + '''"
+}'
+'''
+            }
+        }
+    }
+}
+
+
+
+
+Manual trigger:
+url -X POST "https://default9771d78fc6ac49f4a33fab7b5a0649.99.environment.api.powerplatform.com:443/powerautomate/automations/direct/workflows/3b1ec1e209b54cea95a2b046a90b35d9/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=QCqJXMRkiq8t6aPQF8MfY-Qpqc2Lrocqumta9z0dgdc" \
+-H "Content-Type: application/json" \
+-d '{
+"text":"✅ Deployment SUCCESS
+
+Service: Test-Service
+Environment: DEV
+Build: 999
+Job: Manual-Test
+URL: https://jenkins.test"
+}'  

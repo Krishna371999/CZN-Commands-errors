@@ -1,0 +1,82 @@
+Reverting a Branch to a Previous Commit State (Without Force Push)
+Goal
+Roll back the staging branch's code to match the state of an older commit (c93c2c3), while keeping all commit history intact and avoiding any disruption to teammates or CI/CD pipelines.
+Background: Two Approaches to Undo Changes in Git
+When you want to undo commits in Git, there are two main approaches:
+Approach 1: git reset --hard (Destructive)
+Erases commits from the branch's history. The branch pointer moves backward, and the newer commits effectively disappear from the branch.
+Pros: Clean history, no leftover commits.
+Cons: Requires force push (git push --force), which rewrites remote history. Anyone who already pulled the deleted commits will have a broken local repository. Dangerous on shared branches.
+Approach 2: git checkout <commit> -- . + new commit (Safe)
+Brings files in the working directory back to their state at a chosen commit, then creates a brand-new commit with that old code on top of the existing history. Nothing gets deleted — you simply add a "rollback" commit.
+Pros: Safe for shared branches, no force push needed, full audit trail, reversible.
+Cons: Old commits remain in git log (visible but neutralized).
+For shared branches like staging, Approach 2 is the standard professional choice.
+The Commands We Used
+bash# 1. Switch to the staging branch
+git checkout staging
+
+# 2. Sync local staging with the remote to start clean
+git reset --hard origin/staging
+
+# 3. Bring all files back to their state at commit c93c2c3
+#    (the dot at the end means "all files in the repo")
+git checkout c93c2c3 -- .
+
+# 4. Verify which files were reverted
+git status
+
+# 5. Stage and commit the reverted files as a new commit
+git add -A
+git commit -m "Revert staging code to state at c93c2c3"
+
+# 6. Push the new commit to the remote
+git push origin staging
+What Each Command Does
+CommandPurposegit checkout stagingSwitch the local branch pointer to staging.git reset --hard origin/stagingDiscard any uncommitted local changes; sync exactly with the remote.git checkout c93c2c3 -- .Replace every file in the working directory with its version from commit c93c2c3. Does NOT move the branch pointer.git statusShow which files were modified compared to the current branch tip.git add -AStage all changes (modified, added, deleted files).git commit -m "..."Create a new commit containing the reverted files.git push origin stagingSend the new commit to the remote. No force push needed.
+
+
+######################################################################
+IF we want to deletes the commit
+git reset --hard <commit_id>
+##################################################33333################
+suppose i had a 100 commits in that 66 th commit is good till then everything is good i dont need the commits after that then wehat is scenaruio we follow
+Great scenario — this is a classic "rollback to a known good state" problem. Here's how to handle it.
+Your situation
+1 → 2 → 3 → ... → 66 → 67 → ... → 100
+                  ↑              ↑
+                  good          current HEAD
+                                 (commits 67–100 are not needed)
+You want code = state at commit 66, throw away 67–100.
+The decision
+The choice depends on one question:
+Is this branch shared with other developers, or is it just yours?
+
+If it's a SHARED branch (staging, main, develop, etc.)
+Use the safe rollback approach — checkout files + new commit:
+bash# 1. Make sure you're on the right branch and synced
+git checkout <branch-name>
+git pull origin <branch-name>
+
+# 2. Bring all files to commit 66's state
+git checkout <commit-66-hash> -- .
+
+# 3. Verify what changed
+git status
+
+# 4. Commit and push
+git add -A
+git commit -m "Rollback code to state at commit 66"
+git push origin <branch-name>
+Result
+1 → 2 → 3 → ... → 66 → 67 → ... → 100 → 101
+                                          ↑ HEAD
+                              (code matches commit 66's state)
+
+✅ Code = exactly what it was at commit 66
+✅ Commits 67–100 still in history (audit trail)
+✅ No force push needed — safe for teammates
+✅ One single rollback commit (clean to read)
+✅ Reversible if you change your mind
+
+This is the professional, production-safe approach.

@@ -1,0 +1,3 @@
+az login ## To login to azure portal from my local
+az aks start --resource-group petclinic-rg --name petclinic # Stops the node running under petclinic
+az acr login --name petclinic1 #login to ACR

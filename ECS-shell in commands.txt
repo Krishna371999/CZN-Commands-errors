@@ -1,0 +1,20 @@
+TASK_ARN=$(aws ecs list-tasks --cluster staging-cluster --service-name dcfm --desired-status RUNNING --region us-east-1 --query 'taskArns[0]' --output text)
+
+aws ecs execute-command --cluster staging-cluster --task "$TASK_ARN" --container dcfm --interactive --command "/bin/sh" --region us-east-1
+
+
+
+
+
+# First get dcfm's task IP
+aws ecs describe-tasks --cluster staging-cluster --tasks $(aws ecs list-tasks --cluster staging-cluster --service-name dcfm--region us-east-1 --query 'taskArns[0]' --output text) --region us-east-1 --query 'tasks[0].attachments[0].details[?name==`privateIPv4Address`].value' --output text
+# Result: 10.0.11.X
+
+# Tunnel via bastion
+ssh -i <key> -L 8007:10.0.10.113:8007 ubuntu@3.211.183.173
+
+# Then locally: curl http://localhost:8007/api/v1/approve ...
+
+
+
+aws ecs update-service --cluster staging-cluster --service factcheck --desired-count 2 --region us-east-1

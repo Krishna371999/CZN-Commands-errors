@@ -1,36 +1,23 @@
+cd /mnt/c/Users
 dir "C:\Users\Vamsi Chilukuri\.ssh" # To see SSH of my local machine command line.
 /mnt/c/Users/Vamsi Chilukuri # To go to my local folder in wsl ubuntu.
 ssh -i ~/.ssh/vamsi_key vamshi@3.13.80.21 #To login into my jenkins and gitea server machine.
 cd ~/.ssh/authorized_keys # to see keys in the aws machine.
-ssh -i ~/.ssh/vamsi_key ubuntu@3.222.67.92 # DEV to login from wsl.
-ssh -i ~/.ssh/vamsi_key ubuntu@18.213.26.178 # Socialapp-DEV to login from wsl.
-ssh -i ~/.ssh/vamsi_key ubuntu@34.193.127.230 #for staging.demos
-To connect locally:
-ssh -i "C:\Users\Vamsi Chilukuri\Downloads\SFProject 3.pem" \
--L 8002:localhost:8002 \
-ubuntu@34.193.127.230
 
-ssh -i ~/.ssh/vamsi_key ubuntu@98.87.28.159  # demos.app-secured
+ssh -i ~/.ssh/vamsi_key ubuntu@16.112.201.206
  ssh -i ~/.ssh/vamsi_key vamshi@3.13.80.21 # Jenkins and gitea
 
- PROD:
- ssh -i ~/.ssh/vamsi_key ubuntu@100.28.133.89 #From Prod bastion
- ssh -i ~/.ssh/SFProject-Staging.pem ubuntu@10.0.10.232
- DEV:
-  ssh -i ~/.ssh/vamsi_key ubuntu@3.211.183.173 #From DEV bastion
-  ssh -i ~/.ssh/SFProject.pem ubuntu@10.0.10.60
+ Enviroment creds:
+ ssh -i ~/.ssh/vamsi_key ubuntu@16.112.201.206 # CZN-server
+ ssh -i ~/.ssh/vamsi_key ubuntu@3.211.183.173 # bastion
+ ssh -i ~/.ssh/SFProject.pem ubuntu@10.0.10.60 #DEV
+  18 #staging
+ ssh -i ~/.ssh/SFProject-Staging.pem ubuntu@10.0.10.232 #prod
+ ssh -i ~/.ssh/SFProject.pem ubuntu@10.0.10.211 #private-test-instance
+
   To connect locally
   ssh -i "C:\Users\Vamsi Chilukuri\Downloads\SFProject 3.pem" -L 8002:10.0.10.60:8002 ubuntu@3.211.183.173
   In postman give http://localhost:8002/URl's. to connect
-staging:
-ssh -i ~/.ssh/vamsi_key ubuntu@44.216.163.13 #From staging bastion
- ssh -i ~/.ssh/SFProject-Staging.pem ubuntu@10.0.10.103
-
- ssh -i ~/.ssh/vamsi_key ubuntu@3.211.183.173#From DEV bastion
- ssh -i ~/.ssh/SFProject.pem ubuntu@10.0.10.60
- To connect locally:
- ssh -i "C:\Users\Vamsi Chilukuri\Downloads\SFProject 3.pem" -L 8080:10.0.10.60:8002 ubuntu@3.211.183.173
-
 
 We blocked http in outbound if anything instance is expecting to download if it fails then use this:
 sudo sed -i 's|http://|https://|g' /etc/apt/sources.list
@@ -144,13 +131,23 @@ To see every table inside it:like plc,pds etc...
  docker run -d \
   --name sfprojectdb \
   --network sfproject \
-  -p 5432:5432 \
+  -p 5433:5432 \
   -e POSTGRES_USER=demos_user \
   -e POSTGRES_PASSWORD=demos_pass \
   -e POSTGRES_DB=postgres \
   -v bluesky-pgdata:/var/lib/postgresql/data \
   --restart unless-stopped \
   postgres:15
+
+  ###########################################################################################3
+  docker run -d \
+  --name redis-sf \
+  --network demos \
+  -p 6379:6379 \
+  --restart always \
+  redis:7 \
+  redis-server --requirepass "my_pass" --appendonly yes
+  ##############################################################################################3
 
   Login inside this and copy the database file all_databases.sql to /var/lib/postgresql
   copy from the host where you had taken the data:
@@ -203,3 +200,19 @@ ubuntu@3.89.175.16:/home/ubuntu/data.tar.gz \
 ubuntu@98.87.28.159:/home/ubuntu/
 #################################################################################
 
+Command to check my IP:
+curl -4 ifconfig.me
+
+###############################################################################
+docker system df -->to check what is occuypying what(images/containers/volumes)
+
+
+
+######################################################################################
+to find ram or cpu on which service 
+cat /proc/pid/cgroupL|::::::::::::L                     hl\\\\\\\\\\\\\\\\\\\\
+
+
+################################################################################################
+command need to give when git shows large modification schanges for person top person permission changes
+git config core.fileMode false

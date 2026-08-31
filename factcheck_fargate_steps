@@ -1,0 +1,156 @@
+📄 Final Architecture + Implementation Plan
+Factcheck Service → ECS Fargate (Private VPC Communication)
+🎯 Objective
+Migrate Factcheck service → ECS Fargate
+Keep all other services on EC2 unchanged
+Use private IP + port communication
+No internet dependency
+🧱 Final Architecture
+                 ┌──────────────────────────────┐
+                 │   ECS Fargate (Factcheck)    │
+                 │                              │
+                 │  - Private Subnet            │
+                 │  - No Public IP              │
+                 │  - ecs-factcheck-sg          │
+                 └──────────────┬───────────────┘
+                                │
+                                │ Private VPC
+                                ▼
+        ┌──────────────────────────────────────────────┐
+        │               EC2 Instance                   │
+        │               10.0.10.60                     │
+        │----------------------------------------------│
+        │ bsky API        → :8002                      │
+        │ reputation API  → :<PORT>                    │
+        │ PostgreSQL      → :5432                      │
+        │ Redis           → :6379                      │
+        └──────────────────────────────────────────────┘
+🔄 Communication Model
+ECS → EC2
+http://10.0.10.60:8002
+http://10.0.10.60:<PORT>
+10.0.10.60:5432
+10.0.10.60:6379
+EC2 → EC2
+http://bsky
+http://reputation
+🔒 Security Groups
+ECS SG (ecs-factcheck-sg)
+Inbound → ❌ None
+Outbound → ✅ Allow all
+EC2 SG (Add rules)
+Port	Source
+8002	ecs-factcheck-sg
+<PORT>	ecs-factcheck-sg
+5432	ecs-factcheck-sg
+6379	ecs-factcheck-sg
+⚙️ ENV Configuration (Final)
+FACTCHECK_CALLBACK_URL=http://10.0.10.60:8002/xrpc/com.atproto.admin.updateFactCheckStatus
+REPUTATION_URL=http://10.0.10.60:<PORT>/v1/reputation/calculate
+
+FACTCHECK_POSTGRES_HOST=10.0.10.60
+FACTCHECK_POSTGRES_PORT=5432
+FACTCHECK_POSTGRES_USERNAME=demos_user
+FACTCHECK_POSTGRES_PASSWORD=demos_pass
+FACTCHECK_POSTGRES_DATABASE=factcheckdb
+
+REDIS_HOST=10.0.10.60
+REDIS_PORT=6379
+REDIS_PASSWORD=my_pass
+🚀 ECS FARGATE DEPLOYMENT STEPS
+
+Using:
+
+Amazon ECS
+Amazon Elastic Container Registry
+🔹 STEP 1: Create Cluster
+Go to ECS Console
+Click Clusters → Create Cluster
+Select:
+Networking only (Fargate)
+Give name:
+factcheck-cluster
+🔹 STEP 2: Create Task Definition
+Go to Task Definitions → Create
+Select:
+Launch type → Fargate
+Configure:
+Task name → factcheck-task
+CPU → 0.5 vCPU (or as needed)
+Memory → 1GB (or as needed)
+Container Config:
+Name → factcheck-container
+Image → your ECR image:
+<account>.dkr.ecr.<region>.amazonaws.com/factcheck-service:latest
+Port mapping:
+Container port: 8000 (or your app port)
+Environment Variables:
+
+👉 Paste your updated ENV (above)
+
+Logging (optional but recommended)
+Enable CloudWatch logs
+🔹 STEP 3: Create Security Group
+
+Create:
+
+ecs-factcheck-sg
+
+Rules:
+
+Inbound → none
+Outbound → allow all
+🔹 STEP 4: Create ECS Service
+Go to Cluster → Create Service
+Configuration:
+Field	Value
+Launch type	Fargate
+Task definition	factcheck-task
+Service name	factcheck-service
+Desired count	1
+Networking:
+Setting	Value
+VPC	Same as EC2
+Subnets	Private subnets
+Public IP	❌ Disabled
+Security Group	ecs-factcheck-sg
+Load Balancer:
+None
+🔹 STEP 5: Deploy Service
+Click Create Service
+Wait until task status = RUNNING
+🧪 Testing
+Option 1: Check Logs
+Go to CloudWatch logs
+Verify:
+DB connected
+Redis connected
+No errors
+Option 2: Exec into Container
+curl http://10.0.10.60:8002/healthcheck
+⚠️ Common Issues
+Issue	Cause
+Timeout	SG not configured
+Connection refused	Service not on 0.0.0.0
+DB error	Wrong host/port
+Redis fail	Password/port issue
+🔒 Security Fix (IMPORTANT)
+
+Remove from ENV:
+
+BEDROCK_ACCESS_KEY_ID
+BEDROCK_SECRET_ACCESS_KEY
+
+Use IAM Role in:
+👉 Amazon ECS
+
+🎯 Final Outcome
+Factcheck runs on ECS Fargate
+Communicates with EC2 using private IP
+No internet required
+No changes to existing services
+Secure and minimal-risk migration
+👍 Optional Next Steps
+Move DB → RDS
+Move Redis → ElastiCache
+Replace IP → Private DNS (Route53)

@@ -1,0 +1,180 @@
+Step 2 — Install kubectl
+
+curl -LO "https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
+sudo install -o root -g root -m 0755 kubectl /usr/local/bin/kubectl
+rm kubectl
+kubectl version --client
+
+Step 3 — Install kind
+
+curl -Lo ./kind https://kind.sigs.k8s.io/dl/v0.24.0/kind-linux-amd64
+chmod +x ./kind
+sudo mv ./kind /usr/local/bin/kind
+kind version
+
+Step 4 — Create your first cluster
+
+kind create cluster --name dev
+kubectl get nodes
+
+#Command used to check services running in control_plane
+  kubectl get pods -n kube-system 
+
+Deploy now
+
+# 1. Create the namespace and make it your default
+kubectl create namespace my-apps
+kubectl config set-context --current --namespace=demos
+
+#Check in which namespace you are in:
+kubectl config view --minify --output 'jsonpath={..namespace}'
+
+# 2. Apply both YAML files at once
+kubectl apply -f .
+
+# 3. Watch pods come up
+kubectl get pods
+
+# Exec in container
+kubectl exec -it sfprojectdb-7c6cf6cfb9-qsbjf -- bash
+
+# Expose the application
+kubectl port-forward svc/sfprojectdb 5433:5432
+
+#PROBES
+Think of probes like checking on a new employee:
+
+Probe	Real-world analogy	What it answers
+startupProbe	"Are you done with onboarding?"	Has the app finished booting?
+readinessProbe	"Are you available for tasks right now?"	Should I send traffic?
+livenessProbe	"Are you still showing up to work?"	Are you still alive, or hung? 
+
+startupProbe — "wait for the app to boot"
+Some apps take a long time to start (loading models, running migrations). You don't want K8s killing the pod while it's still booting because the other probes failed.
+
+Runs first, before readiness/liveness.
+While startupProbe is running, the other two are disabled.
+Once it succeeds once, K8s never runs it again — switches to liveness/readiness.
+On failure: keeps trying. On final failure (after configured retries): kills the pod.
+readinessProbe — "should we send traffic?"
+Even after startup, apps can become temporarily unable to serve. Maybe DB hiccup, maybe overloaded.
+
+Runs continuously the whole pod lifetime.
+On failure: K8s removes the pod from the Service's load-balancing pool — no traffic sent to it.
+On recovery: K8s adds it back.
+Pod is NOT killed — just pulled out of rotation until healthy.
+livenessProbe — "is it dead?"
+For when the app is truly hosed and only a restart will fix it.
+
+Runs continuously.
+On failure: K8s kills the pod and the Deployment creates a new one.
+This is destructive — only fail liveness when restart is the answer.
+Step 3 — The lifecycle, visually
+
+   New pod starts
+         │
+         ▼
+   ┌─────────────────────┐
+   │  startupProbe runs  │   (other probes disabled)
+   │  while app boots    │
+   └─────────┬───────────┘
+             │ succeeds once
+             ▼
+   ┌─────────────────────────────────────────┐
+   │   readinessProbe + livenessProbe        │
+   │   run continuously for the rest         │
+   │   of the pod's life                     │
+   │                                         │
+   │   readiness fail → no traffic           │
+   │   liveness fail  → pod restarted        │
+   └─────────────────────────────────────────┘
+Let me break down this exact block line by line.
+
+
+startupProbe:
+  httpGet:
+    path: /health
+    port: 3400
+  periodSeconds: 5
+  failureThreshold: 30
+Line by line
+startupProbe:
+"This is the boot-time probe. Kubernetes will run this first, before readiness/liveness, while my app is still starting up."
+
+httpGet:
+"To check if I'm ready, make an HTTP GET request." (Other options would be tcpSocket: or exec:, but you chose HTTP.)
+
+path: /health
+"The path to hit. K8s will request GET http://<pod-ip>:3400/health."
+
+⚠️ This must be a real path your app exposes. If your app doesn't have /health, change this to whatever endpoint returns 200 OK.
+
+port: 3400
+"Hit it on port 3400 of the pod" — same port your container listens on.
+
+periodSeconds: 5
+"Run this check every 5 seconds."
+
+So K8s makes one HTTP request, waits 5 seconds, makes another, waits 5 seconds, and so on.
+
+failureThreshold: 30
+"If the probe fails 30 times in a row, give up — kill the pod."
+
+A "failure" = response is not HTTP 200–399, OR no response within the timeout (default 1 second), OR connection refused.
+
+What this looks like in time
+
+T=0s    Pod starts. K8s waits a moment, then makes first request.
+T=0s    GET /health → connection refused (app not listening yet) → fail #1
+T=5s    GET /health → connection refused → fail #2
+T=10s   GET /health → 503 (app started but DB not connected) → fail #3
+T=15s   GET /health → 503 → fail #4
+T=20s   GET /health → 200 OK ✅
+        startupProbe passes ONCE → never runs again
+        readiness + liveness probes now take over
+If the app never becomes healthy:
+
+
+T=0s    fail #1
+T=5s    fail #2
+...
+T=145s  fail #30 (= 30 × 5 = 150 seconds elapsed since first check)
+T=150s  Kubernetes gives up → kills the pod → Deployment creates a new pod
+What 30 × 5 = 150 seconds means
+This is your boot budget. You're telling Kubernetes:
+
+"Give my app up to 150 seconds to become healthy. If it can't, something is genuinely broken — kill it."
+
+Pick the budget based on how long your app realistically takes to boot:
+
+Your app boots in...	Recommended setting
+~5 seconds	failureThreshold: 5, periodSeconds: 5 (25s budget)
+~30 seconds	failureThreshold: 12, periodSeconds: 5 (60s budget)
+~2 minutes (heavy app, migrations)	failureThreshold: 30, periodSeconds: 5 (150s budget)
+~5 minutes (ML model load)	failureThreshold: 60, periodSeconds: 10 (600s budget)
+Rule of thumb: budget should be ~2× your worst-case boot time.
+
+\\#############################################################################
+When you update the URLs later
+Three steps to apply config changes (you've done this before):
+
+
+# 1. Edit the configmap
+nano pds/pds-configmap.yaml
+
+# 2. Apply
+kubectl apply -f pds/pds-configmap.yaml
+
+# 3. Restart so pods pick up the change (configmap edits don't auto-reload)
+kubectl rollout restart deploy/pds-demos
+#####################################################################################
+
+Load images from local to kind cluster:
+
+kind load docker-image 267008473951.dkr.ecr.us-east-1.amazonaws.com/api-gateway:latest --name dev
+
+check whether it reached or not:
+
+docker exec dev-control-plane crictl images | grep api-gateway
+
+#########################################################################################
